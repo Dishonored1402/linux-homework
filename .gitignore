@@ -1,0 +1,7 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+errored.tfstate
+.env
+__pycache__/
+*.pyc
