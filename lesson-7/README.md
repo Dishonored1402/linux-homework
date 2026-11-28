@@ -26,17 +26,17 @@ lesson-7/
             ├── hpa.yaml
             └── postgres.yaml
 ```
-1. Розгортання інфраструктури (Terraform)
+## 1. Розгортання інфраструктури (Terraform)
 Оскільки backend.tf використовує S3-бакет і таблицю DynamoDB з цього ж конфігу (modules/s3-backend), перший запуск виконується у два етапи:
 
 Тимчасово без backend.tf: terraform init та terraform apply -target=module.s3_backend -auto-approve.
 
 Повернути backend.tf, виконати terraform init -migrate-state, terraform plan та terraform apply -auto-approve.
 
-2. Збірка та завантаження Docker-образу Django у ECR
+## 2. Збірка та завантаження Docker-образу Django у ECR
 Образ зібрано з коду гілки lesson-4 та завантажено до приватного репозиторію 805370708030.dkr.ecr.us-west-2.amazonaws.com/lesson-7-ecr через aws ecr get-login-password, docker build, docker tag і docker push.
 
-3. Підключення до EKS та деплой через Helm
+## 3. Підключення до EKS та деплой через Helm
 Команди: aws eks update-kubeconfig --region us-west-2 --name lesson-7-eks, kubectl get nodes, helm lint ./charts/django-app, helm upgrade --install django-app ./charts/django-app, kubectl get pods,svc,cm,hpa.
 
 configmap.yaml — змінні середовища з теми 4 підключаються до застосунку через envFrom.
@@ -51,5 +51,5 @@ postgres.yaml — шаблон PostgreSQL (у values.yaml за замовчув�
 
 Примітка щодо t3.micro: на нодах t3.micro діють обмеження AWS VPC CNI по IP/ENI та пам'яті, тому при одночасному запуску БД і масштабуванні реплік виникає нестача ресурсів; для перевірки чарту БД вимкнена у values.yaml.
 
-4. Очищення ресурсів AWS
+## 4. Очищення ресурсів AWS
 Після перевірки інфраструктуру видалено командами helm uninstall django-app та terraform destroy -auto-approve.
