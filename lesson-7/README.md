@@ -4,30 +4,51 @@
 
 ## Структура проєкту
 
-`lesson-7/` містить `main.tf`, `backend.tf`, `outputs.tf`, `README.md`, `modules/` (`s3-backend`, `vpc`, `ecr`, `eks`) та `charts/django-app/` (`Chart.yaml`, `values.yaml`, `templates/configmap.yaml`, `templates/deployment.yaml`, `templates/service.yaml`, `templates/hpa.yaml`, `templates/postgres.yaml`).
+```text
+lesson-7/
+├── main.tf
+├── backend.tf
+├── outputs.tf
+├── README.md
+├── modules/
+│   ├── s3-backend/
+│   ├── vpc/
+│   ├── ecr/
+│   └── eks/
+└── charts/
+    └── django-app/
+        ├── Chart.yaml
+        ├── values.yaml
+        └── templates/
+            ├── configmap.yaml
+            ├── deployment.yaml
+            ├── service.yaml
+            ├── hpa.yaml
+            └── postgres.yaml
+1. Розгортання інфраструктури (Terraform)
+Оскільки backend.tf використовує S3-бакет і таблицю DynamoDB з цього ж конфігу (modules/s3-backend), перший запуск виконується у два етапи:
 
-## 1. Розгортання інфраструктури (Terraform)
+Тимчасово без backend.tf: terraform init та terraform apply -target=module.s3_backend -auto-approve.
 
-Оскільки `backend.tf` використовує S3-бакет і таблицю DynamoDB з цього ж конфігу (`modules/s3-backend`), перший запуск виконується у два етапи:
+Повернути backend.tf, виконати terraform init -migrate-state, terraform plan та terraform apply -auto-approve.
 
-1. Тимчасово без `backend.tf`: `terraform init` та `terraform apply -target=module.s3_backend -auto-approve`.
-2. Повернути `backend.tf`, виконати `terraform init -migrate-state`, `terraform plan` та `terraform apply -auto-approve`.
+2. Збірка та завантаження Docker-образу Django у ECR
+Образ зібрано з коду гілки lesson-4 та завантажено до приватного репозиторію 805370708030.dkr.ecr.us-west-2.amazonaws.com/lesson-7-ecr через aws ecr get-login-password, docker build, docker tag і docker push.
 
-## 2. Збірка та завантаження Docker-образу Django у ECR
+3. Підключення до EKS та деплой через Helm
+Команди: aws eks update-kubeconfig --region us-west-2 --name lesson-7-eks, kubectl get nodes, helm lint ./charts/django-app, helm upgrade --install django-app ./charts/django-app, kubectl get pods,svc,cm,hpa.
 
-Образ зібрано з коду гілки `lesson-4` та завантажено у `805370708030.dkr.ecr.us-west-2.amazonaws.com/lesson-7-ecr` через `aws ecr get-login-password`, `docker build`, `docker tag` і `docker push`.
+configmap.yaml — змінні середовища з теми 4 підключаються до застосунку через envFrom.
 
-## 3. Підключення до EKS та деплой через Helm
+deployment.yaml — розгортання Django з ECR з підключеним ConfigMap та resources.
 
-Команди: `aws eks update-kubeconfig --region us-west-2 --name lesson-7-eks`, `kubectl get nodes`, `helm lint ./charts/django-app`, `helm upgrade --install django-app ./charts/django-app`, `kubectl get pods,svc,cm,hpa`.
+service.yaml — сервіс типу LoadBalancer (порт 8000).
 
-- `configmap.yaml` — змінні середовища з теми 4 підключаються до застосунку через `envFrom`.
-- `deployment.yaml` — розгортання Django з ECR з підключеним `ConfigMap` та `resources`.
-- `service.yaml` — сервіс типу `LoadBalancer` (порт `8000`).
-- `hpa.yaml` — масштабування від `2` до `6` реплік при навантаженні CPU `> 70%`.
-- `postgres.yaml` — маніфест PostgreSQL.
-- Примітка щодо `t3.micro`: на нодах `t3.micro` діють обмеження AWS VPC CNI по IP/ENI та пам'яті, тому при одночасному запуску БД і масштабуванні реплік виникає нестача ресурсів.
+hpa.yaml — масштабування від 2 до 6 реплік при навантаженні CPU > 70%.
 
-## 4. Очищення ресурсів AWS
+postgres.yaml — шаблон PostgreSQL (у values.yaml за замовчуванням postgres.enabled: false).
 
-Після перевірки інфраструктуру видалено командами `helm uninstall django-app` та `terraform destroy -auto-approve`.
+Примітка щодо t3.micro: на нодах t3.micro діють обмеження AWS VPC CNI по IP/ENI та пам'яті, тому при одночасному запуску БД і масштабуванні реплік виникає нестача ресурсів; для перевірки чарту БД вимкнена у values.yaml.
+
+4. Очищення ресурсів AWS
+Після перевірки інфраструктуру видалено командами helm uninstall django-app та terraform destroy -auto-approve.
