@@ -1,30 +1,33 @@
 # Домашнє завдання №7: Вивчення Helm (Terraform + AWS EKS + Helm)
 
-У межах завдання підготовлено інфраструктуру в AWS (`us-west-2`) за допомогою Terraform (`s3-backend` з DynamoDB, `vpc`, `ecr`, `eks`), завантажено Docker-образ Django-застосунку (з гілки `lesson-4`) до приватного репозиторію ECR та реалізовано Helm-чарт `django-app` із `Deployment`, `Service` (`LoadBalancer`), `ConfigMap`, `HPA` (масштабування від 2 до 6 реплік при навантаженні > 70%) і `postgres`.
+У межах завдання розгорнуто інфраструктуру в AWS (`us-west-2`) за допомогою Terraform (`s3-backend` з DynamoDB, `vpc`, `ecr`, `eks`), зібрано та завантажено Docker-образ Django-застосунку (з гілки `lesson-4`) до приватного репозиторію ECR, а також реалізовано Helm-чарт `django-app` із `Deployment`, `Service` (`LoadBalancer`), `ConfigMap`, `HPA` та `PostgreSQL`.
 
 ## Структура проєкту
 
-`lesson-7/` містить `main.tf`, `backend.tf`, `variables.tf`, `outputs.tf`, `terraform.tfvars`, `README.md`, `modules/` (`s3-backend`, `vpc`, `ecr`, `eks`) та `charts/django-app/` (`Chart.yaml`, `values.yaml`, `templates/configmap.yaml`, `templates/deployment.yaml`, `templates/service.yaml`, `templates/hpa.yaml`, `templates/postgres.yaml`).
+`lesson-7/` містить `main.tf`, `backend.tf`, `outputs.tf`, `README.md`, `modules/` (`s3-backend`, `vpc`, `ecr`, `eks`) та `charts/django-app/` (`Chart.yaml`, `values.yaml`, `templates/configmap.yaml`, `templates/deployment.yaml`, `templates/service.yaml`, `templates/hpa.yaml`, `templates/postgres.yaml`).
 
 ## 1. Розгортання інфраструктури (Terraform)
 
-`terraform init` -> `terraform plan` -> `terraform apply -auto-approve`.
+Оскільки `backend.tf` використовує S3-бакет і таблицю DynamoDB з цього ж конфігу (`modules/s3-backend`), перший запуск виконується у два етапи:
 
-## 2. Docker-образ Django та ECR
+1. Тимчасово без `backend.tf`: `terraform init` та `terraform apply -target=module.s3_backend -auto-approve`.
+2. Повернути `backend.tf`, виконати `terraform init -migrate-state`, `terraform plan` та `terraform apply -auto-approve`.
 
-Образ зібрано з гілки `lesson-4` та завантажено у `805370708030.dkr.ecr.us-west-2.amazonaws.com/lesson-7-ecr`.
+## 2. Збірка та завантаження Docker-образу Django у ECR
 
-## 3. EKS та Helm-чарт `django-app`
+Образ зібрано з коду гілки `lesson-4` та завантажено у `805370708030.dkr.ecr.us-west-2.amazonaws.com/lesson-7-ecr` через `aws ecr get-login-password`, `docker build`, `docker tag` і `docker push`.
 
-`aws eks update-kubeconfig --region us-west-2 --name lesson-7-eks`, `kubectl get nodes`, `helm lint ./charts/django-app`, `helm upgrade --install django-app ./charts/django-app`, `kubectl get pods,svc,cm,hpa`.
+## 3. Підключення до EKS та деплой через Helm
 
-- `configmap.yaml` — змінні середовища з теми 4, підключаються через `envFrom`.
-- `deployment.yaml` — розгортання Django з ECR з підключеним `ConfigMap`.
-- `service.yaml` — сервіс типу `LoadBalancer`.
-- `hpa.yaml` — масштабування від `2` до `6` подів при навантаженні `> 70%`.
+Команди: `aws eks update-kubeconfig --region us-west-2 --name lesson-7-eks`, `kubectl get nodes`, `helm lint ./charts/django-app`, `helm upgrade --install django-app ./charts/django-app`, `kubectl get pods,svc,cm,hpa`.
+
+- `configmap.yaml` — змінні середовища з теми 4 підключаються до застосунку через `envFrom`.
+- `deployment.yaml` — розгортання Django з ECR з підключеним `ConfigMap` та `resources`.
+- `service.yaml` — сервіс типу `LoadBalancer` (порт `8000`).
+- `hpa.yaml` — масштабування від `2` до `6` реплік при навантаженні CPU `> 70%`.
 - `postgres.yaml` — маніфест PostgreSQL.
-- Примітка щодо `t3.micro`: при перевірці виявлено обмеження по IP/ресурсах при одночасному запуску БД та додаткових реплік.
+- Примітка щодо `t3.micro`: на нодах `t3.micro` діють обмеження AWS VPC CNI по IP/ENI та пам'яті, тому при одночасному запуску БД і масштабуванні реплік виникає нестача ресурсів.
 
-## 4. Очищення ресурсів та здача
+## 4. Очищення ресурсів AWS
 
-`helm uninstall django-app` та `terraform destroy -auto-approve`. Код і `README.md` у гілці `lesson-7` GitHub, архів у форматі `ДЗ7_ПІБ.zip`.
+Після перевірки інфраструктуру видалено командами `helm uninstall django-app` та `terraform destroy -auto-approve`.
