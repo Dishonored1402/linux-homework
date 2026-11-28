@@ -25,6 +25,7 @@ lesson-7/
             ├── service.yaml
             ├── hpa.yaml
             └── postgres.yaml
+```
 1. Розгортання інфраструктури (Terraform)
 Оскільки backend.tf використовує S3-бакет і таблицю DynamoDB з цього ж конфігу (modules/s3-backend), перший запуск виконується у два етапи:
 
