@@ -49,7 +49,7 @@ terraform apply -auto-approve
 Образ зібрано з коду гілки `lesson-4` та завантажено до приватного репозиторію ECR:
 
 ```bash
-ECR_REPO="[805370708030.dkr.ecr.us-west-2.amazonaws.com/lesson-7-ecr](https://805370708030.dkr.ecr.us-west-2.amazonaws.com/lesson-7-ecr)"
+ECR_REPO="805370708030.dkr.ecr.us-west-2.amazonaws.com/lesson-7-ecr"
 
 aws ecr get-login-password --region us-west-2 | docker login --username AWS --password-stdin "$ECR_REPO"
 docker build -t django-app:v1.0.0 .
