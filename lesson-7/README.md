@@ -26,30 +26,71 @@ lesson-7/
             ├── hpa.yaml
             └── postgres.yaml
 ```
+
 ## 1. Розгортання інфраструктури (Terraform)
-Оскільки backend.tf використовує S3-бакет і таблицю DynamoDB з цього ж конфігу (modules/s3-backend), перший запуск виконується у два етапи:
 
-Тимчасово без backend.tf: terraform init та terraform apply -target=module.s3_backend -auto-approve.
+Оскільки `backend.tf` використовує S3-бакет і таблицю DynamoDB з цього ж конфігу (`modules/s3-backend`), перший запуск виконується у два етапи:
 
-Повернути backend.tf, виконати terraform init -migrate-state, terraform plan та terraform apply -auto-approve.
+```bash
+# Тимчасово без backend.tf піднімаємо s3-backend
+mv backend.tf backend.tf.bak
+terraform init
+terraform apply -target=module.s3_backend -auto-approve
+
+# Повертаємо backend.tf і мігруємо state у S3
+mv backend.tf.bak backend.tf
+terraform init -migrate-state
+terraform plan
+terraform apply -auto-approve
+```
 
 ## 2. Збірка та завантаження Docker-образу Django у ECR
-Образ зібрано з коду гілки lesson-4 та завантажено до приватного репозиторію 805370708030.dkr.ecr.us-west-2.amazonaws.com/lesson-7-ecr через aws ecr get-login-password, docker build, docker tag і docker push.
+
+Образ зібрано з коду гілки `lesson-4` та завантажено до приватного репозиторію ECR:
+
+```bash
+ECR_REPO="[805370708030.dkr.ecr.us-west-2.amazonaws.com/lesson-7-ecr](https://805370708030.dkr.ecr.us-west-2.amazonaws.com/lesson-7-ecr)"
+
+aws ecr get-login-password --region us-west-2 | docker login --username AWS --password-stdin "$ECR_REPO"
+docker build -t django-app:v1.0.0 .
+docker tag django-app:v1.0.0 "$ECR_REPO:v1.0.0"
+docker tag django-app:v1.0.0 "$ECR_REPO:latest"
+docker push "$ECR_REPO:v1.0.0"
+docker push "$ECR_REPO:latest"
+```
 
 ## 3. Підключення до EKS та деплой через Helm
-Команди: aws eks update-kubeconfig --region us-west-2 --name lesson-7-eks, kubectl get nodes, helm lint ./charts/django-app, helm upgrade --install django-app ./charts/django-app, kubectl get pods,svc,cm,hpa.
 
-configmap.yaml — змінні середовища з теми 4 підключаються до застосунку через envFrom.
+```bash
+aws eks update-kubeconfig --region us-west-2 --name lesson-7-eks
+kubectl get nodes
+helm lint ./charts/django-app
+helm upgrade --install django-app ./charts/django-app
+```
 
-deployment.yaml — розгортання Django з ECR з підключеним ConfigMap та resources.
+### Перевірка ресурсів та очікуваний результат
 
-service.yaml — сервіс типу LoadBalancer (порт 8000).
+```bash
+kubectl get svc,hpa,pods
+```
 
-hpa.yaml — масштабування від 2 до 6 реплік при навантаженні CPU > 70%.
+Очікуваний результат:
+* **Service (`svc`)**: `django-app-django-svc` типу `LoadBalancer` (порт `8000`) із призначеним `EXTERNAL-IP`.
+* **HPA (`hpa`)**: `django-app-django-hpa` із `MINPODS=2`, `MAXPODS=6` та цільовим завантаженням CPU `70%`.
+* **Pods (`pods`)**: поди `django-app-django-...` у статусі `Running` та `READY 1/1`.
 
-postgres.yaml — шаблон PostgreSQL (у values.yaml за замовчуванням postgres.enabled: false).
+Компоненти чарта:
+* `configmap.yaml` — змінні середовища з теми 4 підключаються до застосунку через `envFrom`.
+* `deployment.yaml` — розгортання Django з ECR з підключеним `ConfigMap` та `resources` (кількістю реплік керує HPA).
+* `service.yaml` — сервіс типу `LoadBalancer` (порт `8000`).
+* `hpa.yaml` — масштабування від `2` до `6` реплік при навантаженні CPU > `70%`.
+* `postgres.yaml` — шаблон PostgreSQL (у `values.yaml` за замовчуванням `postgres.enabled: false`, узгоджено з `POSTGRES_HOST`).
 
-Примітка щодо t3.micro: на нодах t3.micro діють обмеження AWS VPC CNI по IP/ENI та пам'яті, тому при одночасному запуску БД і масштабуванні реплік виникає нестача ресурсів; для перевірки чарту БД вимкнена у values.yaml.
+Примітка щодо `t3.micro`: на нодах `t3.micro` діють обмеження AWS VPC CNI по IP/ENI та пам'яті, тому при одночасному запуску БД і масштабуванні реплік виникає нестача ресурсів; для перевірки чарту БД вимкнена у `values.yaml`.
 
 ## 4. Очищення ресурсів AWS
-Після перевірки інфраструктуру видалено командами helm uninstall django-app та terraform destroy -auto-approve.
+
+```bash
+helm uninstall django-app
+terraform destroy -auto-approve
+```
