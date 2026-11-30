@@ -18,12 +18,12 @@ resource "helm_release" "jenkins" {
   ]
 
   set {
-    name  = "controller.admin.username"
+    name  = "controller.adminUser"
     value = var.admin_user
   }
 
   set_sensitive {
-    name  = "controller.admin.password"
+    name  = "controller.adminPassword"
     value = var.admin_password
   }
 }
