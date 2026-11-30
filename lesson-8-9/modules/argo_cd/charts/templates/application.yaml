@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ .Values.application.name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.repo.url | quote }}
+    targetRevision: {{ .Values.repo.targetRevision | quote }}
+    path: {{ .Values.application.path | quote }}
+    helm:
+      valueFiles:
+        - values.yaml
+  destination:
+    server: {{ .Values.application.destinationServer | quote }}
+    namespace: {{ .Values.application.destinationNamespace | quote }}
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

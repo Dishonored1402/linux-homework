@@ -1,0 +1,10 @@
+repo:
+  url: ""
+  targetRevision: main
+
+application:
+  name: django-app
+  namespace: argocd
+  path: charts/django-app
+  destinationServer: https://kubernetes.default.svc
+  destinationNamespace: django-app

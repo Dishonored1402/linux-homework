@@ -1,0 +1,43 @@
+controller:
+  adminUser: "admin"
+  serviceType: ClusterIP
+  resources:
+    requests:
+      cpu: "250m"
+      memory: "512Mi"
+    limits:
+      cpu: "1000m"
+      memory: "1536Mi"
+  installPlugins:
+    - kubernetes:4289.v8b_1e6b_17c36a_
+    - git:5.6.0
+    - workflow-aggregator:608.v67378e90d1db_
+    - credentials-binding:687.v619cb_159923f_
+
+agent:
+  enabled: true
+  namespace: jenkins
+  podTemplates:
+    kaniko-git:
+      name: kaniko-git
+      serviceAccount: jenkins
+      containers:
+        - name: git
+          image: alpine/git:2.45.2
+          command:
+            - sleep
+          args:
+            - 99d
+        - name: kaniko
+          image: gcr.io/kaniko-project/executor:v1.23.0-debug
+          command:
+            - sleep
+          args:
+            - 99d
+          volumeMounts:
+            - name: kaniko-secret
+              mountPath: /kaniko/.docker
+      volumes:
+        - name: kaniko-secret
+          secret:
+            secretName: ecr-docker-config

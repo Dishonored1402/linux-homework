@@ -1,0 +1,62 @@
+pipeline {
+    agent {
+        kubernetes {
+            inheritFrom 'kaniko-git'
+        }
+    }
+
+    environment {
+        AWS_REGION     = 'us-west-2'
+        ECR_REPO_URL   = 'YOUR_ACCOUNT_ID.dkr.ecr.us-west-2.amazonaws.com/django-lesson-8-9'
+        GITOPS_REPO    = 'https://github.com/YOUR_USER/YOUR_GITOPS_REPO.git'
+        GITOPS_BRANCH  = 'main'
+        VALUES_FILE    = 'charts/django-app/values.yaml'
+    }
+
+    stages {
+        stage('Checkout App') {
+            steps {
+                container('git') {
+                    checkout scm
+                }
+            }
+        }
+
+        stage('Build & Push with Kaniko') {
+            steps {
+                container('kaniko') {
+                    sh '''
+                        IMAGE_TAG="${BUILD_NUMBER}-${GIT_COMMIT}"
+                        /kaniko/executor \
+                          --context="${WORKSPACE}/app" \
+                          --dockerfile="${WORKSPACE}/app/Dockerfile" \
+                          --destination="${ECR_REPO_URL}:${IMAGE_TAG}" \
+                          --destination="${ECR_REPO_URL}:latest"
+                    '''
+                }
+            }
+        }
+
+        stage('Update Helm values.yaml in GitOps Repo') {
+            steps {
+                container('git') {
+                    withCredentials([usernamePassword(credentialsId: 'gitops-creds', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_PASS')]) {
+                        sh '''
+                            IMAGE_TAG="${BUILD_NUMBER}-${GIT_COMMIT}"
+                            AUTH_URL=$(echo "${GITOPS_REPO}" | sed "s#https://#https://${GIT_USER}:${GIT_PASS}@#")
+                            rm -rf gitops-repo
+                            git clone -b "${GITOPS_BRANCH}" "${AUTH_URL}" gitops-repo
+                            cd gitops-repo
+                            sed -i "s#tag:.*#tag: \\"${IMAGE_TAG}\\"#g" "${VALUES_FILE}"
+                            git config user.name "Jenkins CI"
+                            git config user.email "jenkins@example.com"
+                            git add "${VALUES_FILE}"
+                            git commit -m "Update image tag to ${IMAGE_TAG}"
+                            git push origin "${GITOPS_BRANCH}"
+                        '''
+                    }
+                }
+            }
+        }
+    }
+}
