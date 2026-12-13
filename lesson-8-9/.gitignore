@@ -1,9 +1,6 @@
 .terraform/
 *.tfstate
 *.tfstate.*
-.terraform.lock.hcl
-__pycache__/
-*.py[cod]
-.env
-*.zip
 terraform.tfvars
+*.tfvars
+.terraform.lock.hcl
