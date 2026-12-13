@@ -35,6 +35,16 @@ resource "helm_release" "argocd_apps" {
   }
 
   set {
+    name  = "repo.username"
+    value = var.gitops_repo_username
+  }
+
+  set_sensitive {
+    name  = "repo.password"
+    value = var.gitops_repo_password
+  }
+
+  set {
     name  = "application.name"
     value = var.app_name
   }

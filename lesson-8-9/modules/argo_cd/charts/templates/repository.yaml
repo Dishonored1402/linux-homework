@@ -1,11 +1,14 @@
+# Секрет із даними для підключення Git-репозиторію до Argo CD
 apiVersion: v1
 kind: Secret
 metadata:
-  name: {{ .Values.application.name }}-repo
-  namespace: {{ .Release.Namespace }}
+  name: repo-gitops
+  namespace: argocd
   labels:
     argocd.argoproj.io/secret-type: repository
 type: Opaque
 stringData:
   type: git
-  url: {{ .Values.repo.url | quote }}
+  url: {{ .Values.repo.url }}
+  username: {{ .Values.repo.username | quote }}
+  password: {{ .Values.repo.password | quote }}

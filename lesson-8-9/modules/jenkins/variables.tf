@@ -34,3 +34,30 @@ variable "admin_password" {
 variable "ecr_registry_url" {
   type = string
 }
+
+variable "kaniko_role_arn" {
+  type = string
+}
+
+variable "gitops_repo_url" {
+  type = string
+}
+
+variable "gitops_repo_branch" {
+  type    = string
+  default = "lesson-8-9"
+}
+
+variable "gitops_repo_username" {
+  type = string
+}
+
+variable "gitops_repo_password" {
+  type      = string
+  sensitive = true
+}
+
+variable "job_name" {
+  type    = string
+  default = "django-ci-cd"
+}

@@ -34,6 +34,17 @@ variable "gitops_chart_path" {
   type = string
 }
 
+variable "gitops_repo_username" {
+  type    = string
+  default = "git"
+}
+
+variable "gitops_repo_password" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
 variable "app_name" {
   type = string
 }

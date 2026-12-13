@@ -1,9 +1,11 @@
+# Змінні для конфігурації Kubernetes-кластера EKS
 variable "cluster_name" {
   type = string
 }
 
 variable "kubernetes_version" {
-  type = string
+  type    = string
+  default = "1.31"
 }
 
 variable "vpc_id" {
@@ -15,17 +17,21 @@ variable "subnet_ids" {
 }
 
 variable "node_instance_type" {
-  type = string
+  type    = string
+  default = "t3.medium"
 }
 
 variable "node_desired_size" {
-  type = number
+  type    = number
+  default = 2
 }
 
 variable "node_min_size" {
-  type = number
+  type    = number
+  default = 1
 }
 
 variable "node_max_size" {
-  type = number
+  type    = number
+  default = 3
 }

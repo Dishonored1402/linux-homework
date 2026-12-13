@@ -1,3 +1,4 @@
+# Конфігурація віддаленого бекенду Terraform у S3 та блокувань у DynamoDB
 terraform {
   backend "s3" {
     bucket         = "devops-lesson-8-9-tfstate-bucket"

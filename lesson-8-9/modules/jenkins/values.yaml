@@ -13,6 +13,12 @@ controller:
     - git:5.6.0
     - workflow-aggregator:608.v67378e90d1db_
     - credentials-binding:687.v619cb_159923f_
+    - configuration-as-code
+    - job-dsl
+
+serviceAccount:
+  create: true
+  name: jenkins
 
 agent:
   enabled: true
@@ -34,10 +40,3 @@ agent:
             - sleep
           args:
             - 99d
-          volumeMounts:
-            - name: kaniko-secret
-              mountPath: /kaniko/.docker
-      volumes:
-        - name: kaniko-secret
-          secret:
-            secretName: ecr-docker-config

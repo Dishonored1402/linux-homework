@@ -13,3 +13,7 @@ output "cluster_ca_certificate" {
 output "ebs_csi_driver" {
   value = aws_eks_addon.ebs_csi_driver.id
 }
+
+output "kaniko_role_arn" {
+  value = aws_iam_role.kaniko_ecr.arn
+}

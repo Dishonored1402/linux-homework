@@ -1,3 +1,4 @@
+# Вихідні значення кореневого модуля
 output "s3_bucket_name" {
   value = module.s3_backend.bucket_name
 }
@@ -23,7 +24,6 @@ output "jenkins_admin_password" {
   sensitive = true
 }
 
-output "argocd_initial_admin_password" {
-  value     = try(data.kubernetes_secret.argocd_initial_admin_secret.data["password"], "")
-  sensitive = true
+output "argocd_admin_password_command" {
+  value = module.argo_cd.argocd_admin_password_command
 }

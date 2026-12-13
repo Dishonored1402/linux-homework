@@ -1,5 +1,5 @@
 resource "aws_iam_role_policy_attachment" "eks_ebs_csi_policy" {
-  role       = aws_iam_role.eks_nodes.name
+  role       = aws_iam_role.node.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
 }
 
@@ -9,7 +9,7 @@ resource "aws_eks_addon" "ebs_csi_driver" {
   resolve_conflicts_on_create = "OVERWRITE"
 
   depends_on = [
-    aws_eks_node_group.main,
+    aws_eks_node_group.nodes,
     aws_iam_role_policy_attachment.eks_ebs_csi_policy
   ]
 }
